@@ -65,21 +65,34 @@ export async function runSplit(userId: string, trigger: RunTrigger, runKey: stri
   let outboundToday = await outboundSince(userId, startOfDay());
 
   // 4. execute each allocation independently: one failure never blocks the others
-  const results: { name: string; amount: number; status: string }[] = [];
+  const results: { name: string; dest: string; priority: number; requested: number; available: number; amount: number; status: string; reason?: string }[] = [];
   for (const a of plan.allocations) {
-    if (a.amountMinor <= 0) { results.push({ name: a.name, amount: 0, status: "skipped" }); continue; }
     const rule = ruleById.get(a.ruleId)!;
     const w = rule.wallet_id ? wById.get(rule.wallet_id) : undefined;
     const b = rule.beneficiary_id ? bById.get(rule.beneficiary_id) : undefined;
+    const dest = w ? `${w.name} Wallet` : `Transfer to ${b?.name ?? "beneficiary"}`;
+    if (a.amountMinor <= 0) {
+      results.push({
+        name: a.name,
+        dest,
+        priority: rule.priority,
+        requested: a.requestedMinor,
+        available: a.availableMinor,
+        amount: 0,
+        status: "skipped_insufficient",
+        reason: "Skipped — Insufficient Funds",
+      });
+      continue;
+    }
     const base_ref = `PS${runId.replace(/-/g, "").slice(0, 10)}${rule.id.replace(/-/g, "").slice(0, 6)}`.toUpperCase();
     const tIns = await db().from("transfers").insert({
       user_id: userId, run_id: runId, rule_id: rule.id, rule_name: rule.name, dest_type: rule.dest_type,
       wallet_id: rule.wallet_id, beneficiary_id: rule.beneficiary_id,
-      dest_label: w ? `${w.name} Wallet` : `Transfer to ${b?.name ?? "beneficiary"}`,
+      dest_label: dest,
       category: w?.category ?? b?.category ?? "Transfer", amount_minor: a.amountMinor, reference: `${base_ref}-1`,
       status: "pending", attempts: 1,
     }).select("*").single();
-    if (tIns.error) { log.error("split.transfer_insert_failed", { runId, error: tIns.error.message }); results.push({ name: a.name, amount: a.amountMinor, status: "failed" }); continue; }
+    if (tIns.error) { log.error("split.transfer_insert_failed", { runId, error: tIns.error.message }); results.push({ name: a.name, dest, priority: rule.priority, requested: a.requestedMinor, available: a.availableMinor, amount: a.amountMinor, status: "failed" }); continue; }
     const t = tIns.data as Transfer;
     await db().from("transfer_attempts").insert({ reference: t.reference, transfer_id: t.id, attempt: 1 });
 
@@ -87,29 +100,35 @@ export async function runSplit(userId: string, trigger: RunTrigger, runKey: stri
       await move(`xfer:${t.id}:settle`, "wallet_allocation", `${rule.name} → ${w.name}`, collection, w.ledger_account_id, a.amountMinor, { transfer_id: t.id, run_id: runId });
       await db().from("transfers").update({ status: "success", updated_at: new Date().toISOString() }).eq("id", t.id);
       await sendReceipt(t, profile.currency, profile.timezone);
-      results.push({ name: a.name, amount: a.amountMinor, status: "success" });
+      results.push({ name: a.name, dest, priority: rule.priority, requested: a.requestedMinor, available: a.availableMinor, amount: a.amountMinor, status: "success" });
       continue;
     }
     if (!b || b.archived) {
       await markFailed(t, "Beneficiary no longer available");
-      results.push({ name: a.name, amount: a.amountMinor, status: "failed" });
+      results.push({ name: a.name, dest, priority: rule.priority, requested: a.requestedMinor, available: a.availableMinor, amount: a.amountMinor, status: "failed", reason: "Beneficiary no longer available" });
       continue;
     }
     const limit = TIER_DAILY_LIMIT[profile.tier] ?? 0;
     if (outboundToday + a.amountMinor > limit) {
       await markFailed(t, `Daily transfer limit for tier ${profile.tier} reached`);
-      results.push({ name: a.name, amount: a.amountMinor, status: "failed" });
+      results.push({ name: a.name, dest, priority: rule.priority, requested: a.requestedMinor, available: a.availableMinor, amount: a.amountMinor, status: "failed", reason: `Daily transfer limit for tier ${profile.tier} reached` });
       continue;
     }
     outboundToday += a.amountMinor;
     const status = await dispatch(profile, t, b, collection, transit, 1);
-    results.push({ name: a.name, amount: a.amountMinor, status });
+    results.push({ name: a.name, dest, priority: rule.priority, requested: a.requestedMinor, available: a.availableMinor, amount: a.amountMinor, status });
   }
 
   // 5. close the run
   await db().from("pay_ins").update({ status: "split" }).eq("split_run_id", runId);
   const failed = results.filter((r) => r.status === "failed").length;
-  const status: RunOutcome["status"] = plan.insufficient ? "insufficient_funds" : failed === 0 ? "completed" : failed === results.filter((r) => r.amount > 0).length ? "failed" : "partial";
+  const succeeded = results.filter((r) => r.status === "success" || r.status === "pending").length;
+  const skipped = results.filter((r) => r.status === "skipped_insufficient").length;
+  const status: RunOutcome["status"] =
+    succeeded === 0 && skipped > 0 && failed === 0 ? "insufficient_funds"
+      : succeeded === 0 && (failed > 0 || skipped > 0) ? "failed"
+        : failed > 0 || skipped > 0 ? "partial"
+          : "completed";
   await db().from("split_runs").update({
     base_minor: base, status, finished_at: new Date().toISOString(),
     summary: { income, available, allocated: plan.allocatedMinor, remainder: plan.remainderMinor, results },

@@ -165,14 +165,14 @@ async function notifyPasswordChanged(userId: string) {
     { mail: passwordChangedEmail(env.appUrl, { when }) });
 }
 
-/** "Chrome on Windows" and "Lagos, Nigeria" from the request (Vercel geo headers). Unknown parts are left out of the email. */
+/** "Chrome on Windows" and "Lagos, Nigeria" from Cloudflare geo headers. Unknown parts are left out of the email. */
 async function signInContext(): Promise<{ device?: string; location?: string }> {
   const h = await headers();
   const ua = h.get("user-agent") ?? "";
   const browser = /Edg\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : undefined;
   const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X|Macintosh/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : undefined;
   const device = browser && os ? `${browser} on ${os}` : browser ?? os;
-  const city = h.get("x-vercel-ip-city"), cc = h.get("x-vercel-ip-country");
+  const city = h.get("cf-ipcity"), cc = h.get("cf-ipcountry");
   let country: string | undefined;
   try { country = cc ? new Intl.DisplayNames(["en"], { type: "region" }).of(cc) : undefined; } catch { country = cc ?? undefined; }
   const location = [city ? decodeURIComponent(city) : undefined, country].filter(Boolean).join(", ") || undefined;

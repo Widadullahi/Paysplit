@@ -12,6 +12,7 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
     create role anon; create role authenticated; create role service_role;`);
   await db.exec(readFileSync("supabase/migrations/0001_init.sql", "utf8").replace("create extension if not exists pgcrypto;", ""));
+  await db.exec(readFileSync("supabase/migrations/0004_prd_v1_2.sql", "utf8"));
   await db.exec(`insert into auth.users values ('${uid}'); insert into profiles(id,email) values ('${uid}','a@b.c');`);
   const mk = async (user: string | null, kind: string) =>
     (await db.query<{ id: string }>(`insert into ledger_accounts(user_id,kind,name) values (${user ? `'${user}'` : "null"},'${kind}','x') returning id`)).rows[0].id;
@@ -46,5 +47,15 @@ describe("ledger", () => {
   it("rate limiter blocks after max hits", async () => {
     const ok = async () => (await db.query<{ hit_rate_limit: boolean }>(`select hit_rate_limit('ip:1',60,2)`)).rows[0].hit_rate_limit;
     expect([await ok(), await ok(), await ok()]).toEqual([true, true, false]);
+  });
+  it("enforces payday 1-31 and one split rule per destination", async () => {
+    await expect(db.exec(`update profiles set payday_day = 31 where id = '${uid}'`)).resolves.toBeDefined();
+    await expect(db.exec(`update profiles set payday_day = 32 where id = '${uid}'`)).rejects.toThrow();
+    const wRow = await db.query<{ id: string }>(`insert into wallets(user_id, ledger_account_id, name) values ('${uid}', '${wallet}', 'Rent') returning id`);
+    const wid = wRow.rows[0].id;
+    await db.exec(`insert into split_rules(user_id, name, priority, dest_type, wallet_id, method, value) values ('${uid}', 'Rent 1', 1, 'wallet', '${wid}', 'fixed', 10000)`);
+    await expect(
+      db.exec(`insert into split_rules(user_id, name, priority, dest_type, wallet_id, method, value) values ('${uid}', 'Rent 2', 2, 'wallet', '${wid}', 'fixed', 20000)`),
+    ).rejects.toThrow();
   });
 });

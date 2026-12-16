@@ -8,15 +8,13 @@ export const env = {
   // Prefer the Supabase secret key (sb_secret_…, set by the Vercel–Supabase integration); fall back to the legacy service-role JWT.
   supabaseService: opt("SUPABASE_SECRET_KEY") ?? opt("SUPABASE_SERVICE_ROLE_KEY"),
   cronSecret: opt("CRON_SECRET"),
-  paymentsProvider: (opt("PAYMENTS_PROVIDER") ?? "mock") as "mock" | "monnify",
+  paymentsProvider: (opt("PAYMENTS_PROVIDER") ?? "mock") as "mock" | "hepaid",
   kycProvider: (opt("KYC_PROVIDER") ?? "mock") as "mock" | "dojah",
   sandboxTools: opt("ENABLE_SANDBOX_TOOLS") !== "false",
-  monnify: {
-    baseUrl: opt("MONNIFY_BASE_URL") ?? "https://sandbox.monnify.com",
-    apiKey: opt("MONNIFY_API_KEY"),
-    secretKey: opt("MONNIFY_SECRET_KEY"),
-    contractCode: opt("MONNIFY_CONTRACT_CODE"),
-    walletAccount: opt("MONNIFY_WALLET_ACCOUNT_NUMBER"),
+  hepaid: {
+    baseUrl: opt("HEPAID_BASE_URL") ?? "https://hepaid-be-dev-14573850302.europe-west1.run.app/v1",
+    secretKey: opt("HEPAID_SECRET_KEY"),
+    webhookSecret: opt("HEPAID_WEBHOOK_SECRET"),
   },
   dojah: {
     baseUrl: opt("DOJAH_BASE_URL") ?? "https://sandbox.dojah.io",
@@ -30,8 +28,14 @@ export const env = {
     secret: opt("PAYPAL_CLIENT_SECRET") ?? opt("PAYPAL_SECRET_KEY"),
     webhookId: opt("PAYPAL_WEBHOOK_ID"),
   },
-  resendKey: opt("RESEND_API_KEY"),
-  emailFrom: opt("EMAIL_FROM") ?? "PaySplit <onboarding@resend.dev>",
+  cloudflare: {
+    accountId: opt("CLOUDFLARE_ACCOUNT_ID"),
+    apiToken: opt("CLOUDFLARE_API_TOKEN"),
+  },
+  zeptomail: {
+    token: opt("ZEPTOMAIL_TOKEN"),
+  },
+  emailFrom: opt("EMAIL_FROM") ?? "PaySplit <noreply@anugadget.africa>",
 };
 
 export function required<T>(v: T | undefined, name: string): T {

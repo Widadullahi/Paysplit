@@ -11,22 +11,22 @@ components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: sb-access-token, description: Supabase Auth session cookie }
     cron: { type: http, scheme: bearer, description: CRON_SECRET }
-    monnifySignature: { type: apiKey, in: header, name: monnify-signature, description: HMAC-SHA512 of the raw body with the Monnify client secret }
+    hepaidSignature: { type: apiKey, in: header, name: hepaid-signature, description: HMAC-SHA256 signature (`t=<ts>,v1=<hex>`) signed with HEPAID_WEBHOOK_SECRET }
 paths:
   /health:
     get:
       summary: Liveness and DB check
       responses: { "200": { description: ok }, "503": { description: database unreachable } }
-  /webhooks/monnify:
+  /webhooks/hepaid:
     post:
-      summary: Monnify events (SUCCESSFUL_TRANSACTION, SUCCESSFUL_DISBURSEMENT, FAILED_DISBURSEMENT, REVERSED_DISBURSEMENT)
-      security: [{ monnifySignature: [] }]
-      description: Stored with a unique (provider, event_id) then processed; replays are acknowledged and skipped. Non-2xx makes Monnify retry.
+      summary: HePaid events (virtual_account.credited, transfer.succeeded, transfer.failed, transfer.reversed)
+      security: [{ hepaidSignature: [] }]
+      description: Stored with a unique (provider, event_id) then processed; replays are acknowledged and skipped. Non-2xx makes HePaid retry.
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses: { "200": { description: processed }, "401": { description: bad signature }, "500": { description: retry later } }
   /webhooks/sandbox:
     post:
-      summary: Local sandbox webhook (same contract as Monnify, header x-mock-signature). Disabled when ENABLE_SANDBOX_TOOLS=false.
+      summary: Local sandbox webhook (header x-mock-signature). Disabled when ENABLE_SANDBOX_TOOLS=false.
       responses: { "200": { description: processed }, "401": { description: bad signature } }
   /cron/tick:
     post:
@@ -39,12 +39,13 @@ paths:
         "401": { description: missing/invalid secret }
   /export/statement:
     get:
-      summary: Account statement as CSV
+      summary: Account statement as CSV or PDF
       security: [{ session: [] }]
       parameters:
         - { name: from, in: query, schema: { type: string, format: date } }
         - { name: to, in: query, schema: { type: string, format: date } }
-      responses: { "200": { description: CSV, content: { text/csv: {} } }, "401": { description: signed out } }
+        - { name: format, in: query, schema: { type: string, enum: [csv, pdf] } }
+      responses: { "200": { description: CSV or PDF, content: { text/csv: {}, application/pdf: {} } }, "401": { description: signed out } }
   /export/me:
     get:
       summary: Personal data export (JSON)
@@ -58,4 +59,4 @@ x-server-actions:
   beneficiaries: [lookupAccount, saveBeneficiary, archiveBeneficiary]
   rules: [saveRule, toggleRule, deleteRule]
   execution: [runNow, retry, simulateSalary]
-  admin: [reviewKyc, runSchedulerNow, resolveIssue]
+  admin: [reviewKyc, initiateAdminPayIn, updateAdminProfile, runSchedulerNow, resolveIssue]

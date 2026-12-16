@@ -15,7 +15,7 @@ export async function handlePaymentEvents(provider: string, events: PaymentEvent
       } else throw new Error(ins.error.message);
     }
     try {
-      if (ev.type === "payin") await recordPayIn({ provider, providerRef: ev.providerRef, accountRef: ev.accountRef, amountMinor: ev.amountMinor, currency: ev.currency });
+      if (ev.type === "payin") await recordPayIn({ provider, providerRef: ev.providerRef, accountRef: ev.accountRef, amountMinor: ev.amountMinor, currency: ev.currency, source: ev.payerName });
       if (ev.type === "transfer") await applyTransferStatus(ev.reference, ev.status, ev.error);
       await db().from("webhook_events").update({ processed_at: new Date().toISOString() }).eq("provider", provider).eq("event_id", ev.eventId);
     } catch (e) {

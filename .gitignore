@@ -34,9 +34,6 @@ yarn-error.log*
 .env*
 !.env.example
 
-# vercel
-.vercel
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts
@@ -44,3 +41,7 @@ next-env.d.ts
 # local key files (never commit)
 paysplit.env.txt
 *.env.txt
+
+# cloudflare / opennext
+/.open-next/
+/.wrangler/

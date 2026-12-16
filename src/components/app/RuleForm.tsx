@@ -11,12 +11,12 @@ import { FormMessage, SubmitButton } from "@/components/ui/FormStatus";
 import { Modal } from "@/components/ui/Modal";
 import { SuccessSheet } from "@/components/ui/SuccessSheet";
 
-export type DestOpt = { id: string; label: string; name?: string; sub?: string; color?: string };
+export type DestOpt = { id: string; label: string; name?: string; sub?: string; color?: string; existingRuleId?: string; existingRuleName?: string };
 const DOT: Record<string, string> = { green: "#11b01e", orange: "#fc4f24", purple: "#8a38f5", blue: "#33a7f5", pink: "#e5307c", red: "#b3141b" };
 export type RuleRow = { id: string; name: string; priority: number; dest_type: "wallet" | "beneficiary"; wallet_id: string | null; beneficiary_id: string | null; method: "fixed" | "percent"; value: number; active: boolean; draft?: boolean };
 export type Preset = { destType: "wallet" | "beneficiary"; destId: string };
 
-export function RuleForm({ rule, wallets, beneficiaries, onDone, nextPriority = 10, currency = "NGN", preset, kycApproved = false }: { rule?: RuleRow; wallets: DestOpt[]; beneficiaries: DestOpt[]; onDone: () => void; nextPriority?: number; currency?: "NGN" | "USD"; preset?: Preset; kycApproved?: boolean }) {
+export function RuleForm({ rule, wallets, beneficiaries, onDone, nextPriority = 1, currency = "NGN", preset, kycApproved = false }: { rule?: RuleRow; wallets: DestOpt[]; beneficiaries: DestOpt[]; onDone: () => void; nextPriority?: number; currency?: "NGN" | "USD"; preset?: Preset; kycApproved?: boolean }) {
   const sym = currency === "USD" ? "$" : "₦";
   const [state, action] = useActionState(saveRule, undefined);
   const [dest, setDest] = useState<"wallet" | "beneficiary">(rule?.dest_type ?? preset?.destType ?? (wallets.length ? "wallet" : "beneficiary"));
@@ -26,12 +26,15 @@ export function RuleForm({ rule, wallets, beneficiaries, onDone, nextPriority = 
   const opts = dest === "wallet" ? wallets : beneficiaries;
   const initial = (d: "wallet" | "beneficiary") => {
     const list = d === "wallet" ? wallets : beneficiaries;
-    return (d === "wallet" ? rule?.wallet_id : rule?.beneficiary_id) ?? (preset?.destType === d ? preset.destId : list.length === 1 ? list[0].id : "");
+    const avail = list.filter((o) => !o.existingRuleId || o.existingRuleId === rule?.id);
+    return (d === "wallet" ? rule?.wallet_id : rule?.beneficiary_id) ?? (preset?.destType === d ? preset.destId : avail.length === 1 ? avail[0].id : "");
   };
   const [destId, setDestId] = useState(() => initial(dest));
   const [pick, setPick] = useState(false);
   const chosen = opts.find((o) => o.id === destId);
+  const conflictingRule = chosen?.existingRuleId && chosen.existingRuleId !== rule?.id ? { id: chosen.existingRuleId, name: chosen.existingRuleName ?? "Existing rule" } : undefined;
   const switchDest = (d: "wallet" | "beneficiary") => { setDest(d); setDestId(initial(d)); };
+  const priorities = Array.from({ length: 10 }, (_, i) => i + 1).concat(rule && rule.priority > 10 ? [rule.priority] : []);
   return (
     <form action={action} className="flex flex-col gap-5">
       <FormMessage state={state} />
@@ -39,7 +42,7 @@ export function RuleForm({ rule, wallets, beneficiaries, onDone, nextPriority = 
       <input type="hidden" name="destType" value={dest} /><input type="hidden" name="method" value={method} />
       <div className="grid gap-4 sm:grid-cols-[1.2fr_1fr]">
         <Field label="Rule Name *" htmlFor="r-name"><Input id="r-name" name="name" required defaultValue={rule?.name} placeholder="e.g Emergency Buffer" /></Field>
-        <Field label="Priority" htmlFor="r-pri" hint="Lower runs first"><Select id="r-pri" name="priority" defaultValue={rule?.priority ?? nextPriority}>{Array.from({ length: 20 }, (_, i) => (i + 1) * 5).concat(rule && rule.priority % 5 ? [rule.priority] : []).sort((a, b) => a - b).map((p) => <option key={p}>{p}</option>)}</Select></Field>
+        <Field label="Priority (1–10)" htmlFor="r-pri" hint="1 runs first, 10 runs last"><Select id="r-pri" name="priority" defaultValue={rule?.priority ?? Math.min(10, Math.max(1, nextPriority))}>{priorities.map((p) => <option key={p} value={p}>{p === 1 ? "1 (Highest)" : p === 10 ? "10 (Lowest)" : p}</option>)}</Select></Field>
       </div>
       <fieldset>
         <legend className="mb-2 text-sm font-medium text-ink-850">Destination Type *</legend>
@@ -61,7 +64,10 @@ export function RuleForm({ rule, wallets, beneficiaries, onDone, nextPriority = 
         {opts.length ? (
           <>
             <Select id="r-dest" value={destId} onChange={(e) => setDestId(e.target.value)} required className="max-md:hidden">
-              <option value="" disabled>Choose…</option>{opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+              <option value="" disabled>Choose…</option>{opts.map((o) => {
+                const taken = !!o.existingRuleId && o.existingRuleId !== rule?.id;
+                return <option key={o.id} value={o.id} disabled={taken}>{o.label}{taken ? " (already has rule)" : ""}</option>;
+              })}
             </Select>
             {/* phone: Figma Choose Wallet 6579:12396 / Choose Beneficiary 6579:12145 */}
             <button type="button" onClick={() => setPick(true)} className="ps-select flex h-[50px] w-full items-center rounded-[12px] border border-[#ededed] bg-white bg-no-repeat px-[14px] text-left text-[16px] md:hidden">
@@ -69,21 +75,32 @@ export function RuleForm({ rule, wallets, beneficiaries, onDone, nextPriority = 
             </button>
             <Modal open={pick} onClose={() => setPick(false)} title={dest === "wallet" ? "Choose Wallet" : "Choose Beneficiary"} subtitle={`Select the ${dest === "wallet" ? "wallet" : "beneficiary"} you want to add to the split rule`}>
               <ul className="flex flex-col gap-3">
-                {opts.map((o) => (
-                  <li key={o.id}>
-                    <button type="button" onClick={() => { setDestId(o.id); setPick(false); }} className={cx("flex w-full items-center justify-between gap-2 rounded-[12px] border bg-white px-[10px] py-4 text-left", destId === o.id ? "border-[#33a7f5]" : "border-transparent")}>
-                      <span className="flex min-w-0 items-center gap-2">
-                        {dest === "wallet"
-                          ? <i aria-hidden className="size-7 shrink-0 rounded-full" style={{ background: DOT[o.color ?? ""] ?? "#33a7f5" }} />
-                          : <i aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-[#ebf6fe] text-[12px] font-medium not-italic text-[#33a7f5]">{(o.name ?? o.label).slice(0, 1).toUpperCase()}</i>}
-                        <span className="flex min-w-0 flex-col gap-1"><span className="truncate text-[14px] font-medium text-[#171918]">{o.name ?? o.label}</span>{o.sub && <span className="truncate text-[12px] text-[#9e9e9e]">{o.sub}</span>}</span>
-                      </span>
-                      <ArrowRight2 size={18} color="#e5e5e5" className="shrink-0" />
-                    </button>
-                  </li>
-                ))}
+                {opts.map((o) => {
+                  const taken = !!o.existingRuleId && o.existingRuleId !== rule?.id;
+                  return (
+                    <li key={o.id}>
+                      <button type="button" disabled={taken} onClick={() => { setDestId(o.id); setPick(false); }} className={cx("flex w-full items-center justify-between gap-2 rounded-[12px] border bg-white px-[10px] py-4 text-left disabled:opacity-50", destId === o.id ? "border-[#33a7f5]" : "border-transparent")}>
+                        <span className="flex min-w-0 items-center gap-2">
+                          {dest === "wallet"
+                            ? <i aria-hidden className="size-7 shrink-0 rounded-full" style={{ background: DOT[o.color ?? ""] ?? "#33a7f5" }} />
+                            : <i aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-[#ebf6fe] text-[12px] font-medium not-italic text-[#33a7f5]">{(o.name ?? o.label).slice(0, 1).toUpperCase()}</i>}
+                          <span className="flex min-w-0 flex-col gap-1"><span className="truncate text-[14px] font-medium text-[#171918]">{o.name ?? o.label}</span><span className="truncate text-[12px] text-[#9e9e9e]">{taken ? `Rule already configured (${o.existingRuleName})` : o.sub}</span></span>
+                        </span>
+                        <ArrowRight2 size={18} color="#e5e5e5" className="shrink-0" />
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </Modal>
+            {conflictingRule && (
+              <div className="mt-2">
+                <Alert tone="warning">
+                  This destination already has a rule (&ldquo;{conflictingRule.name}&rdquo;). Only one split rule is allowed per destination —{" "}
+                  <a href={`/split-rules/${conflictingRule.id}`} className="font-medium underline">reconfigure it instead</a>.
+                </Alert>
+              </div>
+            )}
           </>
         ) : <Alert tone="warning">You have no {dest === "wallet" ? "wallets" : "beneficiaries"} yet. Add one under Destination first.</Alert>}
       </Field>
@@ -108,12 +125,12 @@ export function RuleForm({ rule, wallets, beneficiaries, onDone, nextPriority = 
             defaultValue={rule && rule.method === method ? String(method === "fixed" ? rule.value / 100 : rule.value / 100) : ""} placeholder={method === "fixed" ? (currency === "USD" ? "amount in dollars" : "amount in naira") : "percent of salary, e.g 10"} />
         </div>
       </div>
-      {rule ? <SubmitButton size="lg" className="w-full" disabled={!opts.length}>Save changes</SubmitButton> : (
+      {rule ? <SubmitButton size="lg" className="w-full" disabled={!opts.length || !!conflictingRule}>Save changes</SubmitButton> : (
         <>
           <p className={cx("-mt-2 text-xs text-ink-600", kycApproved && "max-md:hidden")}>{kycApproved ? "Create the rule to start splitting from your next pay-in, or save it as a draft and activate it later." : "You can save this as a draft now. Creating an active rule unlocks once your identity is verified."}</p>
           <ButtonRow className="mt-0">
-            <SubmitButton variant="ghost" size="lg" disabled={!opts.length}>Save Draft</SubmitButton>
-            <SubmitButton size="lg" name="then" value="activate" disabled={!opts.length || !kycApproved} title={kycApproved ? undefined : "Complete KYC to activate rules"}>Create Rule</SubmitButton>
+            <SubmitButton variant="ghost" size="lg" disabled={!opts.length || !!conflictingRule}>Save Draft</SubmitButton>
+            <SubmitButton size="lg" name="then" value="activate" disabled={!opts.length || !kycApproved || !!conflictingRule} title={kycApproved ? undefined : "Complete KYC to activate rules"}>Create Rule</SubmitButton>
           </ButtonRow>
         </>
       )}
@@ -153,11 +170,11 @@ export function PreviewSplitButton({ rules, currency = "NGN", baseline }: { rule
   const [raw, setRaw] = useState(baseline ? String(baseline / 100) : "");
   const sample = Math.max(0, Math.round(Number(raw.replace(/[^\d.]/g, "")) * 100) || 0);
   const live = rules.filter((r) => r.active || r.draft).sort((a, b) => a.priority - b.priority);
-  const rows = live.reduce<{ r: PreviewRule; amt: number; short: boolean }[]>((acc, r) => {
+  const rows = live.reduce<{ r: PreviewRule; amt: number; want: number; available: number; skipped: boolean }[]>((acc, r) => {
     const left = sample - acc.reduce((t, x) => t + x.amt, 0);
     const want = r.method === "fixed" ? r.value : percentOf(sample, r.value);
-    const amt = Math.min(want, left);
-    return [...acc, { r, amt, short: amt < want }];
+    const fits = want > 0 && want <= left;
+    return [...acc, { r, amt: fits ? want : 0, want, available: left, skipped: !fits }];
   }, []);
   const total = rows.reduce((t, x) => t + x.amt, 0);
   const left = sample - total;
@@ -177,11 +194,11 @@ export function PreviewSplitButton({ rules, currency = "NGN", baseline }: { rule
             </div>
             <ul className="mt-3 flex max-h-64 flex-col gap-2 overflow-y-auto">
               {rows.length === 0 && <li className="rounded-xl border border-ink-100 p-4 text-center text-sm text-ink-600">No rules yet. Create one to preview it here.</li>}
-              {rows.map(({ r, amt, short }) => (
+              {rows.map(({ r, amt, want, available, skipped }) => (
                 <li key={r.id} className="flex items-start justify-between gap-3 rounded-xl border border-ink-100 p-3 text-sm">
                   <span><b className="block font-semibold">{r.name} {r.draft && <span className="ml-1 rounded bg-ink-50 px-1.5 py-0.5 text-[11px] font-medium text-ink-700">Draft</span>}</b>
                     <span className="text-ink-600">{r.dest} · Priority {r.priority} · {r.method === "fixed" ? "fixed" : formatBps(r.value)}</span>
-                    {short && <span className="block text-xs text-[#B54708]">Reduced: not enough left at this priority</span>}</span>
+                    {skipped && <span className="block text-xs text-[#B54708]">Skipped — Insufficient Funds (requested {formatMoney(want, currency)}, available {formatMoney(available, currency)})</span>}</span>
                   <b className="whitespace-nowrap font-semibold">{formatMoney(amt, currency)}</b>
                 </li>
               ))}
@@ -208,7 +225,7 @@ export function EditPaydayButton({ payday, cycle, className }: { payday: number;
       <Modal open={open} onClose={() => setOpen(false)} title="Edit payday" subtitle="We use this to estimate your next split.">
         <form action={action} className="flex flex-col gap-4">
           <FormMessage state={state} />
-          <Field label="Salary usually arrives on" htmlFor="pd-day"><Select id="pd-day" name="payday" defaultValue={payday}>{Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>{ordinal(i + 1)} of the month</option>)}</Select></Field>
+          <Field label="Salary usually arrives on" htmlFor="pd-day" hint="Shorter months use their last calendar day."><Select id="pd-day" name="payday" defaultValue={payday}>{Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={i + 1}>{ordinal(i + 1)} of the month</option>)}</Select></Field>
           <fieldset>
             <legend className="mb-2 text-sm font-medium">When should we split?</legend>
             <div className="grid gap-3 sm:grid-cols-2">

@@ -6,12 +6,15 @@
     "dev": "node scripts/dev.mjs",
     "build": "next build",
     "start": "next start -p 3000 -H 0.0.0.0",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@opennextjs/cloudflare": "^1.21.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "clsx": "^2.1.1",
@@ -21,6 +24,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "wrangler": "^4.173.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -28,8 +28,4 @@ export interface PaymentProvider {
   parseWebhook(rawBody: string, headers: Headers): Promise<PaymentEvent[]>;
   listBanks(): Promise<Bank[]>;
   resolveAccount(bankCode: string, accountNumber: string): Promise<{ accountName: string }>;
-  /** Providers that hold transfers for a one-time code (Monnify 2FA): approve one with the emailed code. */
-  authorizeTransfer?(reference: string, code: string): Promise<TransferResult>;
-  resendAuthorization?(reference: string): Promise<void>;
 }
-export const AWAITING_OTP = "Awaiting OTP authorization";

@@ -62,6 +62,12 @@ async function initDb(): Promise<PGlite> {
 
     const m3 = readFileSync(path.join(process.cwd(), "supabase/migrations/0003_rule_drafts_narration.sql"), "utf8");
     await pg.exec(m3);
+
+    const m4 = readFileSync(path.join(process.cwd(), "supabase/migrations/0004_prd_v1_2.sql"), "utf8");
+    await pg.exec(m4);
+  } else {
+    const m4 = readFileSync(path.join(process.cwd(), "supabase/migrations/0004_prd_v1_2.sql"), "utf8");
+    await pg.exec(m4).catch(() => undefined);
   }
 
   g.__paysplitPg = pg;

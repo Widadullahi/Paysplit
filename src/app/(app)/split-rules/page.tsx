@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AddRuleButton, EditPaydayButton, PreviewSplitButton, RuleActions, type Preset } from "@/components/app/RuleForm";
 import { Alert, Badge, cx, Empty, PageHeader, Td, Th } from "@/components/ui";
 import { MEmpty } from "@/components/mobile/Mobile";
@@ -22,6 +23,10 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
   const nextDate = nextRunDate(new Date(), me.timezone, me.payday_day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const [pt, pid] = (sp.newRule ?? "").split(":");
   const preset: Preset | undefined = (pt === "wallet" || pt === "beneficiary") && pid ? { destType: pt, destId: pid } : undefined;
+  if (preset) {
+    const existing = rules.find((r) => (preset.destType === "wallet" ? r.wallet_id === preset.destId : r.beneficiary_id === preset.destId));
+    if (existing) redirect(`/split-rules/${existing.id}`);
+  }
   const ccy = me.currency;
   const base = me.monthly_salary_minor || main.heldMinor;
   const active = rules.filter((r) => r.active);
@@ -31,9 +36,17 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
   const pct = base ? Math.min(100, Math.round((total / base) * 100)) : 0;
   const q = (sp.q ?? "").toLowerCase();
   const shown = rules.filter((r) => (sp.filter === "active" ? r.active : sp.filter === "paused" ? !r.active && !r.draft : sp.filter === "draft" ? r.draft : true) && (!q || r.name.toLowerCase().includes(q) || destName(r).toLowerCase().includes(q)));
-  const wOpts = wallets.map((w) => ({ id: w.id, label: `${w.name} (current bal: ${formatMoney(w.balance, ccy)})`, name: w.name, color: w.color }));
-  const bOpts = bens.map((b) => ({ id: b.id, label: `${b.name} · ${b.bank_name} ****${b.account_number.slice(-4)}`, name: b.name, sub: b.bank_name }));
-  const nextPriority = Math.min(100, (Math.max(0, ...rules.map((r) => r.priority)) + 5) - ((Math.max(0, ...rules.map((r) => r.priority)) + 5) % 5));
+  const ruleByWallet = new Map(rules.filter((r) => r.wallet_id).map((r) => [r.wallet_id!, r]));
+  const ruleByBen = new Map(rules.filter((r) => r.beneficiary_id).map((r) => [r.beneficiary_id!, r]));
+  const wOpts = wallets.map((w) => {
+    const er = ruleByWallet.get(w.id);
+    return { id: w.id, label: `${w.name} (current bal: ${formatMoney(w.balance, ccy)})`, name: w.name, color: w.color, existingRuleId: er?.id, existingRuleName: er?.name };
+  });
+  const bOpts = bens.map((b) => {
+    const er = ruleByBen.get(b.id);
+    return { id: b.id, label: `${b.name} · ${b.bank_name} ****${b.account_number.slice(-4)}`, name: b.name, sub: b.bank_name, existingRuleId: er?.id, existingRuleName: er?.name };
+  });
+  const nextPriority = Math.min(10, Math.max(0, ...rules.map((r) => r.priority)) + 1);
   const tab = (k: string, l: string) => <Link href={k === "all" ? "/split-rules" : `/split-rules?filter=${k}`} aria-current={(sp.filter ?? "all") === k ? "true" : undefined} className={cx("rounded-lg px-3 py-1.5", (sp.filter ?? "all") === k ? "bg-white shadow-sm" : "text-ink-700")}>{l}</Link>;
 
   const mf = sp.filter === "active" || sp.filter === "paused" || sp.filter === "draft" ? sp.filter : "all";

@@ -24,13 +24,14 @@ export default async function BeneficiaryPage({ params, searchParams }: { params
   const total = (sent.data ?? []).reduce((s, t) => s + Number(t.amount_minor), 0);
   const linked = rules.find((r) => r.beneficiary_id === id && r.active) ?? rules.find((r) => r.beneficiary_id === id);
   const value = linked ? (linked.method === "fixed" ? formatMoney(Number(linked.value), me.currency) : formatBps(Number(linked.value))) : undefined;
+  const maskedAcct = `******${b.account_number.slice(-4)}`;
   const details = (
     <MCard className="p-4">
       <p className="text-[12px] text-[#6b6b6b]">Total Allocated</p>
       <p className="font-[family-name:var(--font-greet)] text-[28px] font-bold text-[#171918]">{formatMoney(total, me.currency)}</p>
       <div className="mt-3">
         <MDetails rows={[
-          ["Account No", <span key="a" className="inline-flex items-center gap-1">{b.account_number}<CopyButton text={b.account_number} label="account number" /></span>],
+          ["Account No", <span key="a" className="inline-flex items-center gap-1 font-mono">{maskedAcct}<CopyButton text={b.account_number} label="account number" /></span>],
           ["Account Name", b.account_name], ["Bank", b.bank_name], ["Category", <Badge key="c">{b.category}</Badge>],
           ...(b.narration ? [["Narration", b.narration] as [string, string]] : []),
         ]} />
@@ -55,7 +56,7 @@ export default async function BeneficiaryPage({ params, searchParams }: { params
             <div className="flex items-start justify-between gap-2 rounded-b-[16px] border-x border-b border-[#ebf6fe] bg-white px-4 py-2">
               <div className="flex flex-col gap-[10px] py-[10px]">
                 <div className="flex items-center gap-[23px]">
-                  <div className="flex flex-col gap-[6px]"><p className="text-[12px] text-[#8e8e8e]">Account No</p><p className="text-[18px] font-medium text-[#171918]">{b.account_number}</p></div>
+                  <div className="flex flex-col gap-[6px]"><p className="text-[12px] text-[#8e8e8e]">Account No</p><p className="font-mono text-[18px] font-medium text-[#171918]">{maskedAcct}</p></div>
                   <MCopy text={b.account_number} label="account number" />
                 </div>
                 <div className="flex flex-col leading-[1.45]"><p className="text-[12px] text-[#888]">Bank Name:</p><p className="text-[14px] text-black">{b.bank_name}</p></div>

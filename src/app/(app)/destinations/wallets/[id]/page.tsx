@@ -68,9 +68,14 @@ export default async function WalletPage({ params, searchParams }: { params: Pro
         <div className="flex flex-col gap-4">
           <WalletCard w={w} currency={me.currency} />
           <section className="rounded-2xl border border-ink-100 bg-white p-5">
-            <h2 className="font-medium">Rules funding this wallet</h2>
-            {feeding.length ? <ul className="mt-3 divide-y divide-ink-50">{feeding.map((r) => <li key={r.id} className="flex justify-between py-2 text-sm"><span>{r.name}{!r.active && " (paused)"}</span><b className="font-medium">{r.method === "fixed" ? formatMoney(Number(r.value), me.currency) : formatBps(Number(r.value))}</b></li>)}</ul>
-              : <p className="mt-2 text-sm text-ink-600">No rules send money here yet.</p>}
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-medium">Linked split rule</h2>
+              <a href={linked ? `/split-rules/${linked.id}` : `/split-rules?newRule=wallet:${w.id}`} className="text-sm font-medium text-brand-500 hover:underline">
+                {linked ? "Reconfigure rule →" : "Create split rule →"}
+              </a>
+            </div>
+            {feeding.length ? <ul className="mt-3 divide-y divide-ink-50">{feeding.map((r) => <li key={r.id} className="flex justify-between py-2 text-sm"><a href={`/split-rules/${r.id}`} className="hover:underline">{r.name}{r.draft ? " (draft)" : !r.active ? " (paused)" : ""}</a><b className="font-medium">{r.method === "fixed" ? formatMoney(Number(r.value), me.currency) : formatBps(Number(r.value))}</b></li>)}</ul>
+              : <p className="mt-2 text-sm text-ink-600">No rule sends money here yet.</p>}
           </section>
         </div>
         <ActivityTable title="Wallet Activity" rows={activity.rows} total={activity.total} page={activity.page} pageSize={activity.pageSize} basePath={`/destinations/wallets/${id}`} params={{ q: sp.q }} tabs={[{ key: "all", label: "All" }]} currency={me.currency} />

@@ -33,7 +33,7 @@ export async function updateProfile(_: FormState, fd: FormData): Promise<FormSta
       phone: z.string().trim().regex(/^\+?\d{7,15}$/, "Enter a valid phone number").or(z.literal("")),
       employer: z.string().trim().max(120).optional().default(""),
       salary: z.string().optional().default("0"),
-      payday: z.coerce.number().int().min(1).max(28),
+      payday: z.coerce.number().int().min(1).max(31),
       cycle: z.enum(["each_payin", "fixed_day"]),
     }).parse(Object.fromEntries(fd));
     const salary = v.salary ? parseMajor(v.salary) : 0;
@@ -266,7 +266,7 @@ export async function saveRule(_: FormState, fd: FormData): Promise<FormState> {
     const v = z.object({
       id: z.string().uuid().optional().or(z.literal("")),
       name: z.string().trim().min(2, "Name the rule").max(60),
-      priority: z.coerce.number().int().min(1).max(100),
+      priority: z.coerce.number().int().min(1, "Priority must be between 1 and 10").max(10, "Priority must be between 1 and 10"),
       destType: z.enum(["wallet", "beneficiary"]),
       destId: z.string().uuid("Choose a destination"),
       method: z.enum(["fixed", "percent"]),
@@ -284,6 +284,8 @@ export async function saveRule(_: FormState, fd: FormData): Promise<FormState> {
     const { data: dest } = await db().from(table).select("id").eq("id", v.destId).eq("user_id", me.id).eq("archived", false).maybeSingle();
     if (!dest) return { error: "Choose a valid destination" };
     const all = must(await db().from("split_rules").select("*").eq("user_id", me.id), "rules") as SplitRule[];
+    const conflict = all.find((r) => r.id !== v.id && (v.destType === "wallet" ? r.wallet_id === v.destId : r.beneficiary_id === v.destId));
+    if (conflict) return { error: `This destination already has a split rule ("${conflict.name}"). Reconfigure that rule instead.` };
     const current = all.find((r) => r.id === v.id);
     // New rules start as drafts; only rules that will actually run are checked against the active set.
     const willRun = !!current?.active;
@@ -393,7 +395,7 @@ export async function simulateSalary(_: FormState, fd: FormData): Promise<FormSt
 export async function savePayday(_: FormState, fd: FormData): Promise<FormState> {
   try {
     const me = await requireUser();
-    const v = z.object({ payday: z.coerce.number().int().min(1).max(28), cycle: z.enum(["each_payin", "fixed_day"]) }).parse(Object.fromEntries(fd));
+    const v = z.object({ payday: z.coerce.number().int().min(1).max(31), cycle: z.enum(["each_payin", "fixed_day"]) }).parse(Object.fromEntries(fd));
     await db().from("profiles").update({ payday_day: v.payday, pay_cycle_mode: v.cycle }).eq("id", me.id);
     await audit(me.id, "profile.payday", "profile", me.id, v);
     revalidatePath("/", "layout");
@@ -407,7 +409,7 @@ export async function saveIncome(_: FormState, fd: FormData): Promise<FormState>
     const v = z.object({
       employer: z.string().trim().min(1, "Enter your employer").max(120),
       salary: money,
-      payday: z.coerce.number().int().min(1).max(28),
+      payday: z.coerce.number().int().min(1).max(31),
       cycle: z.enum(["each_payin", "fixed_day"]),
     }).parse(Object.fromEntries(fd));
     await db().from("profiles").update({ employer: v.employer, monthly_salary_minor: v.salary, payday_day: v.payday, pay_cycle_mode: v.cycle }).eq("id", me.id);

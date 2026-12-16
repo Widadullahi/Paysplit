@@ -1,4 +1,6 @@
-import { ResolveIssue, RunScheduler } from "@/components/app/AdminButtons";
+import Link from "next/link";
+import { AdminProfileForm, ResolveIssue, RunScheduler } from "@/components/app/AdminButtons";
+import { ChangePasswordForm } from "@/components/app/SettingsForms";
 import { Badge, Empty, PageHeader, Panel, Td, Th } from "@/components/ui";
 import { formatMoney } from "@/lib/core/money";
 import { requireAdmin } from "@/lib/server/auth";
@@ -7,7 +9,7 @@ import { db } from "@/lib/server/supabase";
 
 export const metadata = { title: "Admin settings" };
 export default async function AdminSettings() {
-  await requireAdmin();
+  const me = await requireAdmin();
   const [{ data: issues }, { data: hooks }, { data: bal }] = await Promise.all([
     db().from("reconciliation_issues").select("*").eq("resolved", false).order("created_at", { ascending: false }).limit(50),
     db().from("webhook_events").select("id, provider, event_type, event_id, processed_at, created_at").order("created_at", { ascending: false }).limit(20),
@@ -16,13 +18,22 @@ export default async function AdminSettings() {
   const byKind = new Map<string, number>();
   for (const b of bal ?? []) byKind.set(`${b.kind}:${b.currency}`, (byKind.get(`${b.kind}:${b.currency}`) ?? 0) + Number(b.balance_minor));
   const sum = [...byKind.values()].reduce((s, v) => s + v, 0);
+  const emailMode = env.cloudflare.accountId && env.cloudflare.apiToken ? "cloudflare" : env.zeptomail.token ? "zeptomail" : "log only";
   return (
     <div className="pt-6">
       <PageHeader title="Settings & Ledger Health" crumbs={[{ label: "Overview", href: "/admin" }, { label: "Settings" }]} />
       <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Admin Profile">
+          <AdminProfileForm firstName={me.first_name} lastName={me.last_name} email={me.email} phone={me.phone} />
+        </Panel>
+        <Panel title="Admin Password" action={<Link href="/forgot-password" className="text-xs text-brand-500 hover:underline">Reset via email</Link>}>
+          <div className="p-4">
+            <ChangePasswordForm />
+          </div>
+        </Panel>
         <Panel title="Integrations">
           <dl className="divide-y divide-ink-50 text-sm">
-            {[["Payments (NG)", env.paymentsProvider], ["KYC", env.kycProvider], ["Email", env.resendKey ? "resend" : "log only"], ["Sandbox tools", env.sandboxTools ? "on" : "off"], ["Cron secret", env.cronSecret ? "set" : "missing"]].map(([k, v]) => (
+            {[["Payments (NG)", env.paymentsProvider], ["KYC", env.kycProvider], ["Email", emailMode], ["Sandbox tools", env.sandboxTools ? "on" : "off"], ["Cron secret", env.cronSecret ? "set" : "missing"]].map(([k, v]) => (
               <div key={k} className="flex justify-between px-4 py-3"><dt>{k}</dt><dd><Badge tone={v === "mock" || v === "log only" || v === "missing" ? "pending" : "success"}>{v}</Badge></dd></div>
             ))}
           </dl>
@@ -33,7 +44,7 @@ export default async function AdminSettings() {
             <div className="flex justify-between px-4 py-3 font-medium"><dt>Sum of all accounts (must be 0)</dt><dd><Badge tone={sum === 0 ? "success" : "failed"}>{formatMoney(sum)}</Badge></dd></div>
           </dl>
         </Panel>
-        <Panel title="Scheduler" className="lg:col-span-2"><div className="p-4"><p className="mb-3 text-sm text-ink-700">Runs pay-cycle splits, releases held pay-ins, retries failed transfers and reconciles with the provider. Normally triggered every 15 minutes by GitHub Actions.</p><RunScheduler /></div></Panel>
+        <Panel title="Scheduler" className="lg:col-span-2"><div className="p-4"><p className="mb-3 text-sm text-ink-700">Runs pay-cycle splits, releases held pay-ins, retries failed transfers and reconciles with the provider. Normally triggered every 15 minutes by Cloudflare Cron Triggers.</p><RunScheduler /></div></Panel>
         <Panel title={`Open reconciliation issues (${issues?.length ?? 0})`} className="lg:col-span-2">
           {!issues?.length ? <Empty title="No open issues" body="Our books match the provider's records." /> : (
             <table className="w-full"><thead><tr><Th>Kind</Th><Th>Transfer</Th><Th>Detail</Th><Th>Date</Th><Th /></tr></thead>

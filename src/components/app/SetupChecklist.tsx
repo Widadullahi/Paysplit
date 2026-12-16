@@ -56,7 +56,7 @@ export function SetupChecklist(p: {
             <Field label="Employer" htmlFor="emp"><Input id="emp" name="employer" required defaultValue={p.income.employer} placeholder="e.g Talent Nation" /></Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Monthly Salary Amount" htmlFor="sal"><Input id="sal" name="salary" required inputMode="decimal" defaultValue={p.income.salary ? String(p.income.salary / 100) : ""} placeholder={p.currency === "USD" ? "$5,000" : "₦850,000"} /></Field>
-              <Field label="Expected Payday Day of Month" htmlFor="pd"><Select id="pd" name="payday" defaultValue={p.income.payday}>{Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>{ordinal(i + 1)}</option>)}</Select></Field>
+              <Field label="Expected Payday Day of Month" htmlFor="pd"><Select id="pd" name="payday" defaultValue={p.income.payday}>{Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={i + 1}>{ordinal(i + 1)}</option>)}</Select></Field>
             </div>
             <fieldset>
               <legend className="mb-2 text-sm font-medium">When should we split?</legend>

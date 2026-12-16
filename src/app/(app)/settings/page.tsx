@@ -58,7 +58,8 @@ export default async function Settings() {
           {group("Security", [
             row("/settings/password", "Change Password", <PasswordCheck size={24} color="#33a7f5" />),
             row("/api/export/me", "Download My Data", <DocumentDownload size={24} color="#33a7f5" />, true),
-            row("/api/export/statement", "Account Statement", <DocumentText size={24} color="#33a7f5" />, true),
+            row("/api/export/statement", "Account Statement (CSV)", <DocumentText size={24} color="#33a7f5" />, true),
+            row("/api/export/statement?format=pdf", "Account Statement (PDF)", <DocumentText size={24} color="#33a7f5" />, true),
           ])}
           {group("Actions", [
             <form key="out" action={signOut}><button className="flex w-full items-center gap-3 font-[family-name:var(--font-display)] text-[16px] font-medium leading-[1.6] text-[#ff383c]"><LogoutIcon size={24} color="#ff383c" />Logout</button></form>,
@@ -119,7 +120,7 @@ export default async function Settings() {
             <div className="flex flex-col divide-y divide-ink-100 rounded-xl border border-ink-100 bg-white">
               <div className="flex items-center justify-between p-4"><span><span className="block text-sm">Password</span><span className="text-xs text-ink-600">Change the password you sign in with</span></span><ButtonLink href="/settings/password" variant="outline" size="sm">Change password</ButtonLink></div>
               <div className="flex items-center justify-between p-4"><span><span className="block text-sm">Download my data</span><span className="text-xs text-ink-600">A JSON export of everything we store about you</span></span><ButtonLink href="/api/export/me" prefetch={false} variant="ghost" size="sm">Export</ButtonLink></div>
-              <div className="flex items-center justify-between p-4"><span><span className="block text-sm">Account statement</span><span className="text-xs text-ink-600">All income and splits as CSV</span></span><ButtonLink href="/api/export/statement" prefetch={false} variant="ghost" size="sm">Download CSV</ButtonLink></div>
+              <div className="flex items-center justify-between p-4"><span><span className="block text-sm">Account statement</span><span className="text-xs text-ink-600">All income and splits as CSV or PDF</span></span><div className="flex gap-2"><ButtonLink href="/api/export/statement" prefetch={false} variant="ghost" size="sm">CSV</ButtonLink><ButtonLink href="/api/export/statement?format=pdf" prefetch={false} variant="outline" size="sm">PDF</ButtonLink></div></div>
             </div>
           </section>
         </div>

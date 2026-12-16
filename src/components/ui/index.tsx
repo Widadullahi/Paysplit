@@ -59,7 +59,7 @@ export function Badge({ tone = "neutral", children }: { tone?: keyof typeof badg
   return <span className={cx("inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium", badgeTone[tone])}>{children}</span>;
 }
 export const statusTone = (s: string): keyof typeof badgeTone =>
-  s === "success" || s === "completed" || s === "approved" ? "success" : s === "failed" || s === "rejected" ? "failed" : s === "retrying" ? "retrying" : s === "pending" || s === "in_review" || s === "partial" ? "pending" : "neutral";
+  s === "success" || s === "completed" || s === "approved" || s === "split" ? "success" : s === "failed" || s === "rejected" ? "failed" : s === "retrying" ? "retrying" : s === "pending" || s === "in_review" || s === "partial" || s === "insufficient_funds" || s === "skipped_insufficient" || s === "held" ? "pending" : "neutral";
 export const statusLabel = (s: string) => s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
 export function PageHeader({ title, crumbs, action }: { title: string; crumbs: { label: string; href?: string }[]; action?: ReactNode }) {

@@ -30,7 +30,10 @@ export default async function Transactions({ searchParams }: { searchParams: Pro
         </form>
         <div className="mt-[14px] flex items-center justify-between">
           <MTabs active={mTab} items={[{ key: "all", label: "All", href: mHref() }, { key: "wallet", label: "Wallets", href: mHref("wallet") }, { key: "beneficiary", label: "Transfer", href: mHref("beneficiary") }]} />
-          <a href="/api/export/statement" className="flex h-[38px] items-center gap-2 rounded-[12px] bg-[#33a7f5] px-4 text-[14px] leading-[1.3] text-white"><Export size={16} color="#fff" aria-hidden />Export</a>
+          <div className="flex items-center gap-1.5">
+            <a href="/api/export/statement" className="flex h-[38px] items-center gap-1.5 rounded-[12px] bg-[#33a7f5] px-3 text-[13px] leading-[1.3] text-white"><Export size={15} color="#fff" aria-hidden />CSV</a>
+            <a href="/api/export/statement?format=pdf" className="flex h-[38px] items-center rounded-[12px] border border-[#33a7f5] bg-white px-3 text-[13px] leading-[1.3] text-[#33a7f5]">PDF</a>
+          </div>
         </div>
       </div>
       <div className="pb-4 pt-[21px]">
@@ -40,7 +43,7 @@ export default async function Transactions({ searchParams }: { searchParams: Pro
     </div>
     <div className="pt-6 max-md:hidden">
       <PageHeader title="Transactions" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Transactions" }]}
-        action={<ButtonLink href="/api/export/statement" prefetch={false} size="lg"><CloudUpload size={18} />Export Statement CSV</ButtonLink>} />
+        action={<div className="flex items-center gap-2"><ButtonLink href="/api/export/statement?format=pdf" prefetch={false} variant="outline" size="lg">Export PDF</ButtonLink><ButtonLink href="/api/export/statement" prefetch={false} size="lg"><CloudUpload size={18} />Export CSV</ButtonLink></div>} />
       <div className="rounded-[20px] bg-white elev-1 p-3">
         <form action="/transactions" className="mb-3 flex flex-wrap items-end gap-3 rounded-2xl bg-[#F6F7F9] p-3" aria-label="Filter transactions">
           {sp.filter && <input type="hidden" name="filter" value={sp.filter} />}

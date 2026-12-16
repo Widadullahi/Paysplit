@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planSplit, validateRuleSet, type RuleInput } from "../src/lib/core/split-engine";
 import { formatMoney, parseMajor, percentOf } from "../src/lib/core/money";
-import { cycleKey, isCycleDue } from "../src/lib/core/cycle";
+import { cycleKey, isCycleDue, nextRunDate } from "../src/lib/core/cycle";
 
 const r = (id: string, method: "fixed" | "percent", value: number, priority = 10, createdAt = "2025-01-01"): RuleInput =>
   ({ id, name: id, method, value, priority, createdAt });
@@ -25,10 +25,15 @@ describe("planSplit", () => {
     expect(p.remainderMinor).toBe(base - 41000000);
     expect(p.insufficient).toBe(false);
   });
-  it("never allocates more than the base and conserves money", () => {
+  it("uses full-or-skip when funds are insufficient and evaluates lower priorities against remaining balance", () => {
     const p = planSplit(100000, [r("a", "fixed", 70000, 1), r("b", "fixed", 70000, 2), r("c", "fixed", 1000, 3)]);
-    expect(p.allocations.map((a) => [a.amountMinor, a.status])).toEqual([[70000, "allocated"], [30000, "partial"], [0, "skipped_insufficient"]]);
+    expect(p.allocations.map((a) => [a.amountMinor, a.status])).toEqual([
+      [70000, "allocated"],
+      [0, "skipped_insufficient"],
+      [1000, "allocated"],
+    ]);
     expect(p.allocatedMinor + p.remainderMinor).toBe(100000);
+    expect(p.remainderMinor).toBe(29000);
     expect(p.insufficient).toBe(true);
   });
   it("is deterministic regardless of input order", () => {
@@ -58,5 +63,14 @@ describe("cycle", () => {
     expect(cycleKey(d, "UTC")).toBe("2025-03");
     expect(isCycleDue(new Date("2025-03-27T10:00:00Z"), "Africa/Lagos", 25)).toBe(true);
     expect(isCycleDue(new Date("2025-03-20T10:00:00Z"), "Africa/Lagos", 25)).toBe(false);
+  });
+
+  it("supports paydays 29-31 by clamping to the last day of shorter months", () => {
+    expect(isCycleDue(new Date("2025-02-28T10:00:00Z"), "UTC", 31)).toBe(true);
+    expect(isCycleDue(new Date("2025-02-27T10:00:00Z"), "UTC", 31)).toBe(false);
+    expect(isCycleDue(new Date("2024-02-28T10:00:00Z"), "UTC", 31)).toBe(false); // leap year Feb has 29 days
+    expect(isCycleDue(new Date("2024-02-29T10:00:00Z"), "UTC", 31)).toBe(true);
+    expect(nextRunDate(new Date("2025-01-31T15:00:00Z"), "UTC", 31).toISOString().slice(0, 10)).toBe("2025-02-28");
+    expect(nextRunDate(new Date("2025-04-15T15:00:00Z"), "UTC", 31).toISOString().slice(0, 10)).toBe("2025-04-30");
   });
 });

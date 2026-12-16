@@ -13,9 +13,11 @@ export type Allocation = {
   ruleId: string;
   name: string;
   amountMinor: number;
-  /** requested amount before being capped by available funds */
+  /** requested amount before checking available funds */
   requestedMinor: number;
-  status: "allocated" | "partial" | "skipped_insufficient";
+  /** funds available when this rule was evaluated */
+  availableMinor: number;
+  status: "allocated" | "skipped_insufficient";
 };
 
 export interface SplitPlan {
@@ -28,12 +30,12 @@ export interface SplitPlan {
 }
 
 /**
- * Deterministic allocation.
- *  - Order: priority asc, then createdAt asc, then id (total order → same input, same plan).
- *  - Percent rules are a share of the pay-in base (floored); fixed rules are exact.
- *  - If the running total would exceed the base, the rule that crosses the line gets what is left
- *    (partial) and every later rule is skipped. Money is never created.
- *  - The floor remainder stays in the user's main balance.
+ * Deterministic allocation (PRD v1.2 §9.2):
+ *  - Order: priority asc (1 highest .. 10 lowest), then createdAt asc, then id.
+ *  - Percent rules are a share of the original confirmed salary base (floored); fixed rules are exact.
+ *  - A rule executes only if its full requested amount is available; otherwise it is skipped
+ *    (Skipped — Insufficient Funds) and subsequent rules continue against remaining funds.
+ *  - Any remainder stays in the user's main collection balance.
  */
 export function planSplit(baseMinor: number, rules: RuleInput[]): SplitPlan {
   assertMinor(baseMinor, "base");
@@ -45,15 +47,16 @@ export function planSplit(baseMinor: number, rules: RuleInput[]): SplitPlan {
   let insufficient = false;
   const allocations: Allocation[] = ordered.map((r) => {
     const requested = r.method === "fixed" ? assertMinor(r.value) : percentOf(baseMinor, r.value);
-    if (requested === 0) return { ruleId: r.id, name: r.name, amountMinor: 0, requestedMinor: 0, status: "skipped_insufficient" as const };
+    if (requested === 0) {
+      return { ruleId: r.id, name: r.name, amountMinor: 0, requestedMinor: 0, availableMinor: left, status: "skipped_insufficient" as const };
+    }
     if (requested <= left) {
+      const availableMinor = left;
       left -= requested;
-      return { ruleId: r.id, name: r.name, amountMinor: requested, requestedMinor: requested, status: "allocated" as const };
+      return { ruleId: r.id, name: r.name, amountMinor: requested, requestedMinor: requested, availableMinor, status: "allocated" as const };
     }
     insufficient = true;
-    const give = left;
-    left = 0;
-    return { ruleId: r.id, name: r.name, amountMinor: give, requestedMinor: requested, status: give > 0 ? ("partial" as const) : ("skipped_insufficient" as const) };
+    return { ruleId: r.id, name: r.name, amountMinor: 0, requestedMinor: requested, availableMinor: left, status: "skipped_insufficient" as const };
   });
   const allocatedMinor = allocations.reduce((s, a) => s + a.amountMinor, 0);
   return { baseMinor, allocations, allocatedMinor, remainderMinor: baseMinor - allocatedMinor, insufficient };

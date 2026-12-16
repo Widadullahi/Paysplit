@@ -41,7 +41,7 @@ function ProfileFormPhone({ p }: { p: Profile }) {
       </div>
       <label className="flex flex-col gap-2"><span className={lbl}>Employer</span><input className={box} name="employer" defaultValue={p.employer ?? ""} placeholder="e.g Talent Nation" /></label>
       <label className="flex flex-col gap-2"><span className={lbl}>Monthly Salary Amount</span><input className={box} name="salary" inputMode="decimal" defaultValue={p.monthly_salary_minor ? String(p.monthly_salary_minor / 100) : ""} placeholder={p.currency === "USD" ? "amount in dollars" : "amount in naira"} /></label>
-      <label className="flex flex-col gap-2"><span className={lbl}>Expected Payday</span><Select name="payday" defaultValue={p.payday_day}>{Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>Day {i + 1} of every month</option>)}</Select></label>
+      <label className="flex flex-col gap-2"><span className={lbl}>Expected Payday</span><Select name="payday" defaultValue={p.payday_day}>{Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={i + 1}>Day {i + 1} of every month</option>)}</Select></label>
       <label className="flex flex-col gap-2"><span className={lbl}>Pay Cycle</span><Select name="cycle" defaultValue={p.pay_cycle_mode}><option value="each_payin">Split each pay-in as it arrives</option><option value="fixed_day">Split on my payday</option></Select></label>
       <SubmitButton size="lg" className="mt-3 w-full">Save Changes</SubmitButton>
     </form>
@@ -69,7 +69,7 @@ function ProfileFormDesktop({ p }: { p: Profile }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2"><Field label="Employer" htmlFor="emp"><Input id="emp" name="employer" defaultValue={p.employer ?? ""} /></Field></div>
           <Field label="Monthly Salary Amount" htmlFor="sal"><div className="flex rounded-xl border border-ink-150"><span className="flex items-center border-r border-ink-150 px-3 text-sm">{p.currency}</span><input id="sal" name="salary" inputMode="decimal" defaultValue={p.monthly_salary_minor ? String(p.monthly_salary_minor / 100) : ""} className="h-12 min-w-0 flex-1 rounded-r-xl px-3 outline-none" /></div></Field>
-          <Field label="Expected Payday Day of Month" htmlFor="pd"><Select id="pd" name="payday" defaultValue={p.payday_day}>{Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</Select></Field>
+          <Field label="Expected Payday Day of Month" htmlFor="pd"><Select id="pd" name="payday" defaultValue={p.payday_day}>{Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</Select></Field>
           <div className="sm:col-span-2"><Field label="Pay cycle" htmlFor="cy" hint="'On my payday' holds pay-ins and splits once a month (timezone-aware)."><Select id="cy" name="cycle" defaultValue={p.pay_cycle_mode}><option value="each_payin">Split each pay-in as it arrives</option><option value="fixed_day">Split on my payday</option></Select></Field></div>
         </div>
       </Box>
