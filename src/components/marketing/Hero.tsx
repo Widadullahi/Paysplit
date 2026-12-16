@@ -44,20 +44,20 @@ function Artboard() {
 
 export function Hero() {
   return (
-    <div className={`${arimo.variable} ${poppins.variable} isolate flex flex-col`} style={{ backgroundImage: coverBg }}>
+    <div className={`${arimo.variable} ${poppins.variable} fixed inset-0 isolate flex h-dvh w-full flex-col overflow-hidden`} style={{ backgroundImage: coverBg }}>
       <MarketingNav />
       {/* space for the fixed top bar (72px, as in the design) so the hero sits exactly where it does in Figma */}
       <div aria-hidden className="h-[72px] shrink-0" />
 
       {/* The section is a size container capped at 1440px. From lg up, every hero measurement is the design's
           pixel value in container units (n/14.4 cqw), so at 1440 it's pixel-exact and below that it scales as one piece. */}
-      <section id="main" className="@container relative z-[1] mx-auto w-full max-w-[1440px] overflow-hidden">
-        <div className="relative lg:h-[calc(801cqw/14.4)]">
+      <section id="main" className="@container relative z-[1] mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 flex-col overflow-hidden">
+        <div className="relative flex min-h-0 flex-1 flex-col justify-between lg:block lg:h-full lg:max-h-[calc(801cqw/14.4)]">
           <div className="absolute bottom-0 top-0 hidden lg:left-[calc(80cqw/14.4)] lg:block lg:w-[calc(1360cqw/14.4)]"><Artboard /></div>
           <div aria-hidden className="absolute hidden rounded-full bg-[#121212cc] lg:left-[calc(620cqw/14.4)] lg:top-[calc(497cqw/14.4)] lg:block lg:size-[calc(720cqw/14.4)] lg:blur-[calc(97.05cqw/14.4)]" />
 
-          <div className="relative flex flex-col items-start gap-[33px] px-6 pt-16 lg:absolute lg:left-[calc(56cqw/14.4)] lg:top-[calc(170cqw/14.4)] lg:gap-[calc(33cqw/14.4)] lg:px-0 lg:pt-0">
-            <h1 className="max-w-[493px] font-[family-name:var(--font-arimo)] text-[44px] leading-[40px] text-white [text-box:trim-both_cap_alphabetic] sm:text-[56px] sm:leading-[50px] lg:w-[calc(493cqw/14.4)] lg:max-w-none lg:text-[calc(70cqw/14.4)] lg:leading-[calc(61cqw/14.4)]">
+          <div className="relative z-[1] flex flex-col items-start gap-[24px] px-6 pt-8 sm:gap-[33px] sm:pt-12 lg:absolute lg:left-[calc(56cqw/14.4)] lg:top-[calc(150cqw/14.4)] lg:gap-[calc(33cqw/14.4)] lg:px-0 lg:pt-0">
+            <h1 className="max-w-[493px] font-[family-name:var(--font-arimo)] text-[40px] leading-[38px] text-white [text-box:trim-both_cap_alphabetic] sm:text-[56px] sm:leading-[50px] lg:w-[calc(493cqw/14.4)] lg:max-w-none lg:text-[calc(70cqw/14.4)] lg:leading-[calc(61cqw/14.4)]">
               We automate salary partitions that ignite financial clarity.
             </h1>
             <div className="flex flex-wrap items-start gap-[8px]">
@@ -67,7 +67,7 @@ export function Hero() {
           </div>
 
           {/* below lg: same artboard, scaled and shifted so the laptop stays in view */}
-          <div className="relative -ml-[55%] mt-6 aspect-[1360/801] w-[160%] lg:hidden"><Artboard /></div>
+          <div className="relative -ml-[55%] mt-auto aspect-[1360/801] w-[160%] shrink-0 lg:hidden"><Artboard /></div>
         </div>
       </section>
     </div>

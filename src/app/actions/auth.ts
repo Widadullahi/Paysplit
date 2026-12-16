@@ -9,7 +9,7 @@ import { emailVerifiedEmail, eventTime, newSignInEmail, passwordChangedEmail, pa
 import { env } from "@/lib/server/env";
 import { notify } from "@/lib/server/notify";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
-import { db, supabaseServer, verifyPassword } from "@/lib/server/supabase";
+import { db, hasSupabaseConfig, supabaseServer, verifyPassword } from "@/lib/server/supabase";
 
 export type FormState = { error?: string; ok?: string; id?: string; fields?: Record<string, string> } | undefined;
 
@@ -32,6 +32,7 @@ export async function signIn(_: FormState, fd: FormData): Promise<FormState> {
     return { error: error?.message === "Email not confirmed" ? "Confirm your email first. Check your inbox." : "Email or password is incorrect." };
   }
   await audit(data.user.id, "auth.login", "user", data.user.id);
+  if (data.user.app_metadata?.email_otp) redirect("/verify-email");
   const ctx = await signInContext();
   const when = eventTime(new Date(), await userTimeZone(data.user.id));
   await notify(data.user.id, "security_login", "New sign-in to PaySplit", `A new sign-in${ctx.device ? ` from ${ctx.device}` : ""}${ctx.location ? ` near ${ctx.location}` : ""} at ${when}. If this wasn't you, change your password.`,
@@ -50,6 +51,35 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
   if (fd.has("confirmPassword") && fd.get("confirmPassword") !== parsed.data.password) return { error: "Passwords don't match", fields };
   if (await limited("signup", parsed.data.email)) return { error: "Too many attempts. Try again later.", fields };
   const sb = await supabaseServer();
+
+  if (hasSupabaseConfig()) {
+    // Pre-confirm at Supabase Auth so PaySplit's own 6-digit OTP email and /verify-email modal run
+    // reliably even when Supabase's built-in "Confirm email" setting is enabled.
+    const { data: created, error } = await db().auth.admin.createUser({
+      email: parsed.data.email,
+      password: parsed.data.password,
+      email_confirm: true,
+      user_metadata: { first_name: parsed.data.firstName, last_name: parsed.data.lastName },
+    });
+    if (error) {
+      if (error.code === "email_exists" || /already.*(registered|exists)/i.test(error.message)) {
+        return { error: "An account with this email already exists. Sign in instead.", fields };
+      }
+      return { error: error.message, fields };
+    }
+    if (!created.user) return { error: "Could not create your account. Try again.", fields };
+    await audit(created.user.id, "auth.signup", "user", created.user.id);
+    await sendCode(created.user.id, parsed.data.email);
+    const { data: signed, error: signInErr } = await sb.auth.signInWithPassword({
+      email: parsed.data.email,
+      password: parsed.data.password,
+    });
+    if (signInErr || !signed.session) {
+      return { ok: "Account created. Sign in to enter your verification code." };
+    }
+    redirect("/verify-email");
+  }
+
   const { data, error } = await sb.auth.signUp({
     email: parsed.data.email, password: parsed.data.password,
     options: { emailRedirectTo: `${env.appUrl}/auth/callback?next=/welcome`, data: { first_name: parsed.data.firstName, last_name: parsed.data.lastName } },

@@ -24,7 +24,7 @@ export function MarketingNav() {
         <span className={cx("text-[16px] font-medium transition-colors", solid ? "text-ink-850" : "text-white")}>Paysplit</span>
       </Link>
       <nav aria-label="Site" className="hidden items-center gap-7 lg:absolute lg:left-1/2 lg:flex lg:-translate-x-1/2">
-        {[["/#how", "About PaySplit"], ["/blog", "Blog"], ["/#contact", "Contact"]].map(([href, label]) => (
+        {[["/", "Home"], ["/blog", "Blog"]].map(([href, label]) => (
           <Link key={href} href={href} className={cx("text-[15px] transition-colors", solid ? "text-ink-850 hover:text-brand-600" : "text-white/90 hover:text-white")}>{label}</Link>
         ))}
       </nav>
