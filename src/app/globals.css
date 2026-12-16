@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-dm), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-greet: var(--font-arimo), var(--font-inter), ui-sans-serif, sans-serif;
+  --color-brand-50: #EBF6FE; --color-brand-100: #D6EDFD; --color-brand-150: #C2E5FC; --color-brand-200: #ADDCFB;
+  --color-brand-300: #85CAF9; --color-brand-400: #5CB9F7; --color-brand-500: #33A7F5; --color-brand-600: #2986C4;
+  --color-brand-700: #1F6493; --color-brand-800: #144362; --color-brand-850: #0F324A;
+  --color-ink-50: #f5f5f5; --color-ink-100: #ebebeb; --color-ink-150: #e1e1e1; --color-ink-200: #d7d7d7; --color-ink-300: #c2c2c2;
+  --color-ink-400: #aeaeae; --color-ink-500: #9a9a9a; --color-ink-600: #7c7c7c; --color-ink-700: #5f5f5f; --color-ink-800: #414141; --color-ink-850: #323232;
+  --color-surface: #F6F7F9; --color-danger: #FF383C; --color-success: #34C759; --color-warning: #FF9538;
+}
+
+html { -webkit-font-smoothing: antialiased; }
+/* Grid and flex items default to min-width:auto, so a wide table inside one stretches the page on phones. */
+.grid > * { min-width: 0; }
+body { background: var(--color-surface); color: #111; font-family: var(--font-sans); }
+:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
+/* One surface system for phone and web: tinted (navy) elevation instead of hairline borders everywhere. */
+.elev-1 { box-shadow: 0 1px 2px rgba(15,50,74,.04), 0 2px 8px -2px rgba(15,50,74,.06); }
+.elev-2 { box-shadow: 0 1px 2px rgba(15,50,74,.05), 0 12px 32px -10px rgba(15,50,74,.22); }
+.elev-header { box-shadow: 0 1px 0 rgba(15,50,74,.05), 0 6px 20px -12px rgba(15,50,74,.18); }
+.card-glow { background: linear-gradient(180deg, #EAF6FF 0%, #F8FBFD 100%); }
+.hatch { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.18) 0 4px, transparent 4px 8px); }
+dialog::backdrop { background: rgba(23,25,24,.44); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+/* Modal header band: soft diagonal stripes fading to white (matches the reference build) */
+.modal-band { background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.75) 55%, #fff 100%), repeating-linear-gradient(105deg, #EEF1F4 0 26px, #FAFBFC 26px 58px); }
+.modal-shadow { box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 12px 24px -6px rgba(16,24,40,.12), 0 32px 64px -12px rgba(16,24,40,.18); }
+/* Glassy dark button on the dashboard hero */
+.btn-glass { background: linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 100%), rgba(10,14,18,.45); border: 1px solid rgba(255,255,255,.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 6px 16px rgba(0,0,0,.25); backdrop-filter: blur(8px); }
+.btn-glass:hover { background: linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.06) 100%), rgba(10,14,18,.55); }
+@media print { .no-print { display: none !important; } body { background: #fff; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Phone screens use the Figma mobile grey canvas */
+
+
+/* Figma phone selects: filled vuesax arrow-down, navy value text */
+@media (max-width: 767.98px) {
+  .ps-select { color: #0f324a; background-size: 24px 24px; background-position: right 14px center;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M17.92 8.18H6.08c-.96 0-1.44 1.16-.76 1.84l5.18 5.18c.83.83 2.18.83 3.01 0l1.97-1.97 3.21-3.21c.67-.68.19-1.84-.77-1.84Z' fill='%23292D32'/></svg>"); }
+}
+/* Figma allocation bar: thin diagonal hatch over each colour block */
+.hatch-figma { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.16) 0 1px, transparent 1px 6px); }

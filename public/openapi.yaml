@@ -1,0 +1,61 @@
+openapi: 3.1.0
+info:
+  title: PaySplit API
+  version: 0.1.0
+  description: |
+    HTTP surface of PaySplit. User-facing mutations (rules, wallets, beneficiaries, KYC, run-now, retry) are Next.js
+    Server Actions, which are POSTs bound to the signed-in session and CSRF-protected by Next.js; they are listed under
+    x-server-actions for reference. All amounts are integer minor units (kobo/cents).
+servers: [{ url: /api }]
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: sb-access-token, description: Supabase Auth session cookie }
+    cron: { type: http, scheme: bearer, description: CRON_SECRET }
+    monnifySignature: { type: apiKey, in: header, name: monnify-signature, description: HMAC-SHA512 of the raw body with the Monnify client secret }
+paths:
+  /health:
+    get:
+      summary: Liveness and DB check
+      responses: { "200": { description: ok }, "503": { description: database unreachable } }
+  /webhooks/monnify:
+    post:
+      summary: Monnify events (SUCCESSFUL_TRANSACTION, SUCCESSFUL_DISBURSEMENT, FAILED_DISBURSEMENT, REVERSED_DISBURSEMENT)
+      security: [{ monnifySignature: [] }]
+      description: Stored with a unique (provider, event_id) then processed; replays are acknowledged and skipped. Non-2xx makes Monnify retry.
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses: { "200": { description: processed }, "401": { description: bad signature }, "500": { description: retry later } }
+  /webhooks/sandbox:
+    post:
+      summary: Local sandbox webhook (same contract as Monnify, header x-mock-signature). Disabled when ENABLE_SANDBOX_TOOLS=false.
+      responses: { "200": { description: processed }, "401": { description: bad signature } }
+  /cron/tick:
+    post:
+      summary: Scheduler tick (pay-cycle splits, release held pay-ins, auto-retry, reconciliation). Idempotent.
+      security: [{ cron: [] }]
+      responses:
+        "200":
+          description: Tick summary
+          content: { application/json: { schema: { type: object, properties: { cycleRuns: { type: integer }, released: { type: integer }, retried: { type: integer }, reminders: { type: integer }, reconcile: { type: object } } } } }
+        "401": { description: missing/invalid secret }
+  /export/statement:
+    get:
+      summary: Account statement as CSV
+      security: [{ session: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses: { "200": { description: CSV, content: { text/csv: {} } }, "401": { description: signed out } }
+  /export/me:
+    get:
+      summary: Personal data export (JSON)
+      security: [{ session: [] }]
+      responses: { "200": { description: JSON file } }
+x-server-actions:
+  auth: [signIn, signUp, requestPasswordReset, updatePassword, signOut]
+  kyc: [saveProfileBasics, submitIdentity, submitLiveness, createCollectionAccount]
+  setup: [saveIncome, updateProfile, updateNotificationPrefs]
+  wallets: [saveWallet, archiveWallet]
+  beneficiaries: [lookupAccount, saveBeneficiary, archiveBeneficiary]
+  rules: [saveRule, toggleRule, deleteRule]
+  execution: [runNow, retry, simulateSalary]
+  admin: [reviewKyc, runSchedulerNow, resolveIssue]

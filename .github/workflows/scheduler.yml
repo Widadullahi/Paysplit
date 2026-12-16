@@ -1,0 +1,13 @@
+name: scheduler
+# Vercel Hobby crons run once a day, so the 15-minute tick (pay-cycle runs, retries, reconciliation) runs here.
+on:
+  schedule: [{ cron: "*/15 * * * *" }]
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    if: ${{ vars.APP_URL != '' }}
+    steps:
+      - name: Call scheduler
+        run: |
+          curl -fsS -X POST "${{ vars.APP_URL }}/api/cron/tick" -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" --max-time 60

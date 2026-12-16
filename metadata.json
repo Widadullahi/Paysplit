@@ -1,0 +1,6 @@
+{
+  "name": "PaySplit",
+  "description": "Automate salary partitions: split every pay-in into savings and transfers, by your rules.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

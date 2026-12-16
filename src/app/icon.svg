@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30">
+  <defs>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="30" height="30"><rect width="30" height="30" fill="#fff"/><line x1="27.4" y1="2.2" x2="4.4" y2="27.6" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></mask>
+    <mask id="out" maskUnits="userSpaceOnUse" x="0" y="0" width="30" height="30"><rect width="30" height="30" fill="#fff"/><path d="M9 2.5h12l6.5 6.5v12L21 27.5H9L2.5 21V9z" fill="#000"/></mask>
+  </defs>
+  <path d="M9 2.5h12l6.5 6.5v12L21 27.5H9L2.5 21V9z" fill="#33A7F5" mask="url(#cut)"/>
+  <line x1="27.4" y1="2.2" x2="4.4" y2="27.6" stroke="#33A7F5" stroke-width="1.6" stroke-linecap="round" mask="url(#out)"/>
+</svg>
